@@ -320,6 +320,28 @@ end
     @test @inferred(Static.dynamic((static(:a), static(1), true))) === (:a, 1, true)
 end
 
+@testset "tuple introspection" begin
+    xs = ntuple(StaticInt, Val(32))
+    T = typeof(xs)
+    @test @inferred(known(T)) === Tuple(1:32)
+    @test @inferred(is_static(T)) === True()
+
+    mixed = typeof((1, Base.tail(xs)...))
+    @test @inferred(known(mixed)) === (nothing, (2:32)...)
+    @test @inferred(is_static(mixed)) === False()
+
+    @test @inferred(known(Tuple{})) === ()
+    @test @inferred(is_static(Tuple{})) === True()
+
+    bounded = Tuple{S} where {S <: StaticInt}
+    @test @inferred(known(bounded)) === (nothing,)
+    @test @inferred(is_static(bounded)) === True()
+
+    @test_throws ArgumentError known(Tuple)
+    @test_throws ArgumentError is_static(Tuple)
+    @test_throws ArgumentError is_static(Tuple{Int, Tuple})
+end
+
 @testset "promote_shape" begin
     x = (static(1), 1)
     y = (1, static(1), 1)
