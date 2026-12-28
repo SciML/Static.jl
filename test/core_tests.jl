@@ -320,6 +320,9 @@ end
     @test @inferred(Static.dynamic((static(:a), static(1), true))) === (:a, 1, true)
 end
 
+_known_type(::Type{T}) where {T} = known(T)
+_is_static_type(::Type{T}) where {T} = is_static(T)
+
 @testset "tuple introspection" begin
     xs = ntuple(StaticInt, Val(32))
     T = typeof(xs)
@@ -334,8 +337,18 @@ end
     @test @inferred(is_static(Tuple{})) === True()
 
     bounded = Tuple{S} where {S <: StaticInt}
-    @test @inferred(known(bounded)) === (nothing,)
+    @test known(bounded) === (nothing,)
     @test @inferred(is_static(bounded)) === True()
+    @test @inferred(_known_type(bounded)) === (nothing,)
+    @test @inferred(_is_static_type(bounded)) === True()
+
+    nested_mixed = Tuple{Tuple{StaticInt{1}}, Int}
+    @test @inferred(_known_type(nested_mixed)) === ((1,), nothing)
+    @test @inferred(_is_static_type(nested_mixed)) === False()
+
+    nested_static = Tuple{Tuple{StaticInt{1}}, StaticInt{2}}
+    @test @inferred(_known_type(nested_static)) === ((1,), 2)
+    @test @inferred(_is_static_type(nested_static)) === True()
 
     @test_throws ArgumentError known(Tuple)
     @test_throws ArgumentError is_static(Tuple)
