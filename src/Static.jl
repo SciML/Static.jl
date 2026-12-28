@@ -10,7 +10,7 @@ export dynamic, is_static, known, static, static_promote
     OptionallyStaticUnitRange, OptionallyStaticStepRange, SUnitRange, SOneTo
 @public eachop, eachop_tuple, reduce_tup, eq, ne, gt, ge, le, lt, mul, add
 
-import PrecompileTools: @recompile_invalidations
+import PrecompileTools: @recompile_invalidations, @compile_workload
 
 @recompile_invalidations begin
     import CommonWorldInvalidations
@@ -1369,5 +1369,11 @@ function Base.show(@nospecialize(io::IO), m::MIME"text/plain", @nospecialize(x::
 end
 
 include("ranges.jl")
+
+@compile_workload begin
+    reduce_tup(+, (1, 2, 3))
+    eachop_tuple(field_type, (static(1),), Tuple{Int})
+    find_first_eq(static(1), (static(2), static(1)))
+end
 
 end
