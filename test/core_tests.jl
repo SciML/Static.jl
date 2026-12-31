@@ -379,6 +379,15 @@ end
     perm = static((10, 3, 4, 5, 6, 2, 9, 7, 8, 1))
     invp = static((10, 6, 2, 3, 4, 5, 8, 9, 7, 1))
     @test @inferred(invperm(perm)) === invp
+
+    long_perm = static(((2:32)..., 1))
+    @test @inferred(invperm(long_perm)) === static((32, (1:31)...))
+
+    @test @inferred(invperm(())) === ()
+    @test @inferred(invperm((static(1),))) === (static(1),)
+    @test @inferred(invperm((static(0),))) === (nothing,)
+    @test @inferred(invperm(static((2, 2, 1)))) === (static(3), static(1), nothing)
+    @test @inferred(invperm(static((3, 1)))) === (static(2), nothing)
 end
 
 @testset "NDIndex" begin
