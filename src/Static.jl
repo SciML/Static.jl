@@ -909,8 +909,20 @@ value is a `StaticInt`.
     return result
 end
 
-function Base.invperm(p::Tuple{StaticInt, Vararg{StaticInt, N}}) where {N}
-    return map(Base.Fix2(find_first_eq, p), ntuple(static, StaticInt(N + 1)))
+@generated function Base.invperm(p::P) where {P <: Tuple{StaticInt, Vararg{StaticInt}}}
+    n = fieldcount(P)
+    inverse = zeros(Int, n)
+    for i in 1:n
+        j = known(fieldtype(P, i))
+        if 1 <= j <= n && inverse[j] == 0
+            inverse[j] = i
+        end
+    end
+    result = Expr(:tuple)
+    for i in inverse
+        push!(result.args, i == 0 ? nothing : static(i))
+    end
+    return result
 end
 
 """
@@ -1368,12 +1380,12 @@ function Base.show(@nospecialize(io::IO), m::MIME"text/plain", @nospecialize(x::
     return nothing
 end
 
-include("ranges.jl")
-
 @compile_workload begin
     reduce_tup(+, (1, 2, 3))
     eachop_tuple(field_type, (static(1),), Tuple{Int})
     find_first_eq(static(1), (static(2), static(1)))
 end
+
+include("ranges.jl")
 
 end
