@@ -1386,4 +1386,15 @@ end
 
 include("ranges.jl")
 
+@compile_workload begin
+    for r in (static(1):2, 1:static(2))
+        length(r)
+        iterate(r, first(iterate(r)))
+        r[1]
+        r[1:2]
+        static_promote(r, r)
+    end
+    static_promote(static(1):2, 1:static(2))
+end
+
 end
