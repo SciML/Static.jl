@@ -1378,6 +1378,12 @@ function Base.show(@nospecialize(io::IO), m::MIME"text/plain", @nospecialize(x::
     return nothing
 end
 
+@compile_workload begin
+    reduce_tup(+, (1, 2, 3))
+    eachop_tuple(field_type, (static(1),), Tuple{Int})
+    find_first_eq(static(1), (static(2), static(1)))
+end
+
 include("ranges.jl")
 
 @compile_workload begin
