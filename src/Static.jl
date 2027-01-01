@@ -209,7 +209,6 @@ ifelse(::False, @nospecialize(x), @nospecialize(y)) = y
 
 const Zero = StaticInt{0}
 const One = StaticInt{1}
-const FloatOne = StaticFloat64{one(Float64)}
 const FloatZero = StaticFloat64{zero(Float64)}
 
 const StaticType{T} = Union{StaticNumber{T}, StaticSymbol{T}}
