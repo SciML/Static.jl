@@ -327,8 +327,20 @@ julia> known(typeof((static(1), static(:x))))
 See also: [`static`](@ref), [`is_static`](@ref), [`dynamic`](@ref).
 """
 known(@nospecialize(x)) = known(typeof(x))
-_get_known(::Type{T}, dim::StaticInt{D}) where {T, D} = known(field_type(T, dim))
-known(@nospecialize(T::Type{<:Tuple})) = eachop(_get_known, nstatic(Val(fieldcount(T))), T)
+@inline function _has_nested_tuple_fields(::Type{T}) where {T <: Tuple}
+    return !(T <: Tuple{Vararg{Union{StaticType, Val}}}) && any(F -> F <: Tuple, fieldtypes(T))
+end
+@inline _known_field(F::UnionAll) = F <: Tuple ? known(F) : nothing
+@inline _known_field(F) = known(F)
+@inline _known_at_index(T, i::StaticInt) = _known_field(field_type(T, i))
+function known(::Type{T}) where {T <: Tuple}
+    n = Val(fieldcount(T))
+    # Keep recursive tuple queries out of the ntuple callback for inference.
+    if _has_nested_tuple_fields(T)
+        return eachop(_known_at_index, ntuple(StaticInt, n), T)
+    end
+    return ntuple(i -> _known_field(field_type(T, StaticInt(i))), n)
+end
 known(T::DataType) = nothing
 known(@nospecialize(T::Type{<:NDIndex})) = known(T.parameters[2])
 known(::Union{True, Type{True}}) = true
@@ -427,11 +439,16 @@ See also: [`static`](@ref), [`known`](@ref).
 is_static(@nospecialize(x)) = is_static(typeof(x))
 is_static(@nospecialize(x::Type{<:StaticType})) = True()
 is_static(@nospecialize(x::Type{<:Val})) = True()
-_tuple_static(::Type{T}, i) where {T} = is_static(field_type(T, i))
-_all_static_flags(::Tuple{}) = True()
-_all_static_flags(t::Tuple) = first(t) === True() ? _all_static_flags(Base.tail(t)) : False()
-@inline function is_static(@nospecialize(T::Type{<:Tuple}))
-    return _all_static_flags(eachop(_tuple_static, nstatic(Val(fieldcount(T))), T))
+@inline _all_static_flags(t::Tuple) = StaticBool(t isa Tuple{Vararg{True}})
+@inline _static_at_index(T, i::StaticInt) = is_static(field_type(T, i))
+@inline function is_static(::Type{T}) where {T <: Tuple}
+    n = Val(fieldcount(T))
+    flags = if _has_nested_tuple_fields(T)
+        eachop(_static_at_index, ntuple(StaticInt, n), T)
+    else
+        ntuple(i -> is_static(field_type(T, StaticInt(i))), n)
+    end
+    return _all_static_flags(flags)
 end
 is_static(T::DataType) = False()
 
