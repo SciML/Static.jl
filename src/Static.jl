@@ -332,14 +332,16 @@ known(@nospecialize(x)) = known(typeof(x))
 @inline function _has_nested_tuple_fields(::Type{T}) where {T <: Tuple}
     return !(T <: Tuple{Vararg{Union{StaticType, Val}}}) && any(F -> F <: Tuple, fieldtypes(T))
 end
-@inline _known_at_index(T, i::StaticInt) = known(field_type(T, i))
+@inline _known_field(F::UnionAll) = F <: Tuple ? known(F) : nothing
+@inline _known_field(F) = known(F)
+@inline _known_at_index(T, i::StaticInt) = _known_field(field_type(T, i))
 function known(::Type{T}) where {T <: Tuple}
     n = Val(fieldcount(T))
     # Keep recursive tuple queries out of the ntuple callback for inference.
     if _has_nested_tuple_fields(T)
         return eachop(_known_at_index, ntuple(StaticInt, n), T)
     end
-    return ntuple(i -> known(field_type(T, StaticInt(i))), n)
+    return ntuple(i -> _known_field(field_type(T, StaticInt(i))), n)
 end
 known(T::DataType) = nothing
 known(@nospecialize(T::Type{<:NDIndex})) = known(T.parameters[2])
